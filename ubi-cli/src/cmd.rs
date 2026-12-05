@@ -1,4 +1,5 @@
 use clap::{builder::BoolishValueParser, Arg, ArgAction, ArgGroup, Command, ValueHint};
+use clap_complete_command::Shell;
 use std::env;
 use strum::VariantNames;
 use ubi::{ColorChoice, ForgeType};
@@ -181,9 +182,15 @@ pub(crate) fn cmd() -> Command {
         .arg(
             Arg::new("self-upgrade")
                 .long("self-upgrade")
-                .conflicts_with_all(["exe", "extract-all", "forge", "in", "project", "tag", "url"])
+                .conflicts_with_all(["exe", "extract-all", "forge", "in", "project", "tag", "url", "completion"])
                 .action(ArgAction::SetTrue)
                 .help("Use ubi to upgrade to the latest version of ubi."),
+        )
+        .arg(Arg::new("completion")
+                .long("completion")
+                .conflicts_with_all(["exe", "extract-all", "forge", "in", "project", "tag", "url", "self-upgrade"])
+                .value_parser(clap::builder::EnumValueParser::<Shell>::new())
+                .help("Generate the completion script for the specified shell."),
         )
         .arg(
             Arg::new("verbose")
@@ -208,7 +215,7 @@ pub(crate) fn cmd() -> Command {
         )
         .group(
             ArgGroup::new("require one of")
-                .args(["project", "url", "self-upgrade"])
+                .args(["project", "url", "self-upgrade", "completion"])
                 .required(true),
         )
         .group(

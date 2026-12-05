@@ -1,9 +1,12 @@
 use anyhow::{anyhow, Context, Result};
 use clap::ArgMatches;
+use clap_complete_command::Shell;
 use cmd::cmd;
 use log::{debug, error};
 use std::{
     env,
+    hint::unreachable_unchecked,
+    io::{self, Write},
     path::Path,
     str::FromStr,
 };
@@ -33,6 +36,10 @@ async fn main() {
             std::process::exit(127);
         }
     };
+    if let Some(shell) = matches.get_one::<Shell>("completion") {
+        generate_completions(shell);
+        std::process::exit(0);
+    }
     let status = match make_ubi(&matches, &ubi_exe_path) {
         Ok((mut u, post_run)) => match u.install_binary().await {
             Ok(()) => {
@@ -140,6 +147,20 @@ fn self_upgrade_ubi(ubi_exe_path: &Path) -> Result<(Ubi<'_>, Option<impl FnOnce(
     };
 
     Ok((ubi, post_run))
+}
+
+fn generate_completions(shell: &Shell) {
+    let buf: &[u8] = match shell {
+        Shell::Bash => include_bytes!(concat!(env!("OUT_DIR"), "/ubi.bash")),
+        Shell::Carapace => include_bytes!(concat!(env!("OUT_DIR"), "/ubi.yaml")),
+        Shell::Elvish => include_bytes!(concat!(env!("OUT_DIR"), "/ubi.elv")),
+        Shell::Fish => include_bytes!(concat!(env!("OUT_DIR"), "/ubi.fish")),
+        Shell::Nu => include_bytes!(concat!(env!("OUT_DIR"), "/ubi.nu")),
+        Shell::PowerShell => include_bytes!(concat!(env!("OUT_DIR"), "/_ubi.ps1")),
+        Shell::Zsh => include_bytes!(concat!(env!("OUT_DIR"), "/_ubi")),
+        _ => unsafe { unreachable_unchecked() },
+    };
+    _ = io::stdout().write_all(buf);
 }
 
 pub(crate) fn init_logger_from_matches(matches: &ArgMatches) -> Result<()> {
