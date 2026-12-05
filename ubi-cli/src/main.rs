@@ -37,8 +37,13 @@ async fn main() {
         }
     };
     if let Some(shell) = matches.get_one::<Shell>("completion") {
-        generate_completions(shell);
-        std::process::exit(0);
+        match generate_completions(shell) {
+            Ok(()) => std::process::exit(0),
+            Err(e) => {
+                error!("could not write completion script: {e:?}");
+                std::process::exit(127);
+            }
+        }
     }
     let status = match make_ubi(&matches, &ubi_exe_path) {
         Ok((mut u, post_run)) => match u.install_binary().await {
@@ -149,7 +154,7 @@ fn self_upgrade_ubi(ubi_exe_path: &Path) -> Result<(Ubi<'_>, Option<impl FnOnce(
     Ok((ubi, post_run))
 }
 
-fn generate_completions(shell: &Shell) {
+fn generate_completions(shell: &Shell) -> io::Result<()> {
     let buf: &[u8] = match shell {
         Shell::Bash => include_bytes!(concat!(env!("OUT_DIR"), "/ubi.bash")),
         Shell::Carapace => include_bytes!(concat!(env!("OUT_DIR"), "/ubi.yaml")),
@@ -160,7 +165,7 @@ fn generate_completions(shell: &Shell) {
         Shell::Zsh => include_bytes!(concat!(env!("OUT_DIR"), "/_ubi")),
         _ => unsafe { unreachable_unchecked() },
     };
-    _ = io::stdout().write_all(buf);
+    io::stdout().write_all(buf)
 }
 
 pub(crate) fn init_logger_from_matches(matches: &ArgMatches) -> Result<()> {
